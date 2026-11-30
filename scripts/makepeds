@@ -232,7 +232,11 @@ else
     echo "Output will be logged to ${MAKEPEDS_LOGFILE}"
     echo ssh -Y "$USER"@psana.sdf "$DIR/$MAKEPEDSEXE $*"
     ssh -Y "$USER"@psana.sdf "$DIR/$MAKEPEDSEXE $*" 2>&1 | tee "${MAKEPEDS_LOGFILE}"
-    chk="$?"
+    pipe_status=("${PIPESTATUS[@]}")
+    chk="${pipe_status[0]}"
+    if [ "${pipe_status[1]}" -ne 0 ]; then
+	    echo "Warning: failed to write log file ${MAKEPEDS_LOGFILE} (tee exit code ${pipe_status[1]})"
+    fi
 fi
 
 if [ $chk -gt 0 ]; then
