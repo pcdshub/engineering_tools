@@ -232,30 +232,39 @@ else
     echo "Output will be logged to ${MAKEPEDS_LOGFILE}"
     echo ssh -Y "$USER"@psana.sdf "$DIR/$MAKEPEDSEXE $*"
     ssh -Y "$USER"@psana.sdf "$DIR/$MAKEPEDSEXE $*" 2>&1 | tee "${MAKEPEDS_LOGFILE}"
-    chk="$?"
-fi
+    pipe_status=("${PIPESTATUS[@]}")
+    chk="${pipe_status[0]}"
+    # check for tee errors
+    if [ "${pipe_status[1]}" -ne 0 ]; then
+	    if [ -s "${MAKEPEDS_LOGFILE}" ]; then
+		    echo "Warning: tee exited with code ${pipe_status[1]}; log file ${MAKEPEDS_LOGFILE} may be incomplete (see tee error above)"
+            else
+                    echo "Warning: tee exited with code ${pipe_status[1]}; log file ${MAKEPEDS_LOGFILE} was not written (see tee error above)"
+            fi
+    fi
 
-if [ $chk -gt 0 ]; then
+# check for SSH errors
+if [ "$chk" -gt 0 ]; then
     echo !!! Something went wrong !!!
-    if [ $chk -eq 255 ]; then
+    if [ "$chk" -eq 255 ]; then
         echo "User $USER has no access to the psana pool on S3DF, will exit"
-    elif [ $chk -eq 130 ]; then
+    elif [ "$chk" -eq 130 ]; then
 	echo "makepeds was aborted w/ crtl-c"
-    elif [ $chk -eq 2 ]; then
+    elif [ "$chk" -eq 2 ]; then
 	echo "makepeds could not make its work directory"
-    elif [ $chk -eq 3 ]; then
+    elif [ "$chk" -eq 3 ]; then
 	echo "After waiting for 5 minutes, XTC files were still not present"
-    elif [ $chk -eq 4 ]; then
+    elif [ "$chk" -eq 4 ]; then
 	echo "$USER has no valid kerberos token - needed for LCLS2 deployment of calibration constants"
-    elif [ $chk -eq 5 ]; then
+    elif [ "$chk" -eq 5 ]; then
 	echo "Deployment of geometry failed"
-    elif [ $chk -eq 6 ]; then
+    elif [ "$chk" -eq 6 ]; then
 	echo "Deployment of gain constants failed"
-    elif [ $chk -eq 7 ]; then
+    elif [ "$chk" -eq 7 ]; then
 	echo "Additional command failed -- jungfrau constants"
-    elif [ $chk -eq 1 ]; then
+    elif [ "$chk" -eq 1 ]; then
 	echo "makepeds calibration jobs failed, exited as requested."
-    elif [ $chk -eq 8 ]; then
+    elif [ "$chk" -eq 8 ]; then
 	echo "detnames failed"
     else
 	echo "something else went wrong, received error code $chk, will exit"
