@@ -19,12 +19,6 @@ OPTIONS:
                in case you do not want pedestals for the ongoing experiment
         -q|--queue <queue>
                queue for batch submisson
-        -O|--opal
-               make pedestals for Opals (default only cspad/EPIX detectors)
-        -Z|--zyla
-               make pedestals for Zyla (default only cspad/EPIX detectors)
-        -A|--alvium
-               make pedestals for Alvium (default only cspad/EPIX detectors)
         --reservation <reservation>
                reservation for batch submisson
         -v|--validity_start <val_run>
@@ -167,18 +161,6 @@ do
         -h|--help)
             usage
             exit
-            ;;
-        -A|--alvium)
-            WANT_ALVIUM=1
-            shift
-            ;;
-        -Z|--zyla)
-            WANT_ZYLA=1
-            shift
-            ;;
-        -O|--opal)
-            WANT_OPAL=1
-            shift
             ;;
         -r|--run)
             RUN="$2"
@@ -541,7 +523,7 @@ if [[ $HAVE_ARCHON -ge 1 ]]; then
         if [ "$MYDETTYPE" = 'archon' ]; then
             echo "now calibrate ${MYDET}"
             KARG="{'exp':'$EXP','run':$RUN,'detectors':['$MYDET'],'dir':'$XTCDIR'}"
-            CMD="det_dark_proc -d $MYDET -k $KARG -L INFO $LOCARG"
+            CMD="det_dark_proc -d $MYDET -k ${KARG} -L INFO $LOCARG"
             echo "$CMD"
             $CMD
         fi
@@ -566,10 +548,42 @@ if [[ $HAVE_AXIS_SVLS -ge 1 ]]; then
         if [ "$MYDETTYPE" = 'axis' ]; then
             echo "now calibrate ${MYDET}"
             KARG="{'exp':'$EXP','run':$RUN,'detectors':['$MYDET'],'dir':'$XTCDIR'}"
-            CMD="det_dark_proc -d $MYDET -k $KARG -L INFO $LOCARG"
+            CMD="det_dark_proc -d $MYDET -k \"${KARG}\" -L INFO $LOCARG"
             echo "$CMD"
             $CMD
         fi
+    done
+fi
+
+####
+# epics2d (e.g. alvium cameras read out via EPICS), test: rix102087527 run 55
+# select on the "Det Type" column since detector names vary (alvium3rix1, ...)
+####
+DETNAMES=$(awk -F'|' '{for (i=1; i<=3; i++) gsub(/ /, "", $i)} $2=="epics2d" && $3=="raw" {print $1}' /tmp/detnames_"$EXP"_"$CREATE_TIME" | paste -d " " -s)
+if [[ -n $DETNAMES ]]; then
+    echo "***** have epics2d: ${DETNAMES} ***"
+    for MYDET in ${DETNAMES}; do
+        LOCARG=$ARG' -o '$CALIBDIR
+        if [[ -v VALSTR ]]; then
+            LOCARG=$LOCARG' -t '$VALSTR
+        fi
+        if [[ -v NRECS1 ]]; then
+            LOCARG=$LOCARG' --nrecs1 '$NRECS1
+        fi
+        if [[ -v DATINFO ]]; then
+            echo "get information in run for ${MYDET}"
+            datinfo -d $MYDET -k exp=$EXP,run=$RUN,dir=$XTCDIR -L CRITICAL -t DRS
+        fi
+        echo "now calibrate ${MYDET}"
+        KARG="{'exp':'$EXP','run':$RUN,'detectors':['$MYDET'],'dir':'$XTCDIR'}"
+        CMD="det_dark_proc -d $MYDET -k $KARG -L INFO $LOCARG"
+        echo "$CMD"
+	if ! $CMD; then
+    	    echo 'processing&deployment of pedestal for '${MYDET}' failed'
+    	    exit 1
+    	fi
+	break
+
     done
 fi
 
