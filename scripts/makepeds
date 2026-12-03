@@ -242,6 +242,7 @@ else
                     echo "Warning: tee exited with code ${pipe_status[1]}; log file ${MAKEPEDS_LOGFILE} was not written (see tee error above)"
             fi
     fi
+fi
 
 # check for SSH errors
 if [ "$chk" -gt 0 ]; then
