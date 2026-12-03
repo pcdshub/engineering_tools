@@ -64,7 +64,7 @@ class SbatchManager:
 
 
 class DaqManager:
-    def __init__(self, verbose=False, daq=False, ami=False, daq_cnf=None, ami_cnf=None):
+    def __init__(self, verbose=False, daq=True, ami=True, daq_cnf=None, ami_cnf=None):
         """Manage the daq for the hutch this machine belongs to.
 
         The daq is two halves with separate conda environments: the daq
@@ -72,10 +72,15 @@ class DaqManager:
         <hutch>_ami.py with setup_env_ana.sh. Both live in the operator's
         daq/scripts directory.
 
+<<<<<<< Updated upstream
         daq, ami: which component to act on. Naming neither acts on both, which
             is what an operator running restartdaq with no arguments expects as the
             default behavior.
         daq_cnf, ami_cnf: replace a component's default cnf file. Relative to the
+=======
+        daq, ami: which component to act on.
+        daq_cnf, ami_cnf: replace a component's default cnf file. Relative to the 
+>>>>>>> Stashed changes
             operator's daq/scripts directory.
         """
         self.verbose = verbose
@@ -86,9 +91,8 @@ class DaqManager:
         self.user = self.hutch + "opr"
         self.sbman = SbatchManager(self.user)
         self.scripts_dir = f"/sdf/home/{self.hutch[0]}/{self.hutch}opr/daq/scripts"
-        # Naming neither component means both.
-        self.daq = daq or not ami
-        self.ami = ami or not daq
+        self.daq = daq
+        self.ami = ami
         self.daq_cnf = daq_cnf or f"{self.hutch}_daq.py"
         self.ami_cnf = ami_cnf or f"{self.hutch}_ami.py"
 

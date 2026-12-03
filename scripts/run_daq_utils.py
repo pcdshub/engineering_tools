@@ -78,7 +78,13 @@ if __name__ == "__main__":
 
     args = parser.parse_args()
 
+    # Naming neither component means both.
+    both = not (args.daq or args.ami)
     daqmgr = DaqManager(
-        args.verbose, args.daq, args.ami, args.daq_cnf, args.ami_cnf
+        verbose=args.verbose,
+        daq=args.daq or both,
+        ami=args.ami or both,
+        daq_cnf=args.daq_cnf,
+        ami_cnf=args.ami_cnf,
     )
     args.func(daqmgr, args)
