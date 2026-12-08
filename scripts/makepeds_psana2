@@ -582,7 +582,6 @@ if [[ -n $DETNAMES ]]; then
     	    echo 'processing&deployment of pedestal for '${MYDET}' failed'
     	    exit 1
     	fi
-	break
 
     done
 fi
