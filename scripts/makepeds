@@ -238,9 +238,9 @@ else
     if [ "${pipe_status[1]}" -ne 0 ]; then
 	    if [ -s "${MAKEPEDS_LOGFILE}" ]; then
 		    echo "Warning: tee exited with code ${pipe_status[1]}; log file ${MAKEPEDS_LOGFILE} may be incomplete (see tee error above)"
-            else
-                    echo "Warning: tee exited with code ${pipe_status[1]}; log file ${MAKEPEDS_LOGFILE} was not written (see tee error above)"
-            fi
+      else
+        echo "Warning: tee exited with code ${pipe_status[1]}; log file ${MAKEPEDS_LOGFILE} was not written (see tee error above)"
+      fi
     fi
 fi
 
