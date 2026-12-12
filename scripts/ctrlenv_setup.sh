@@ -240,3 +240,55 @@ ctrlenv-versions() {
     echo "No matching env or app found for ctrlenv-versions ${target}" >&2
     return 1
 }
+
+# Show which environments exist and their README info
+ctrlenv-show-envs() {
+    _ctrlenv-show-with-docs "${CTRLENV_ENVS}" "${1}"
+}
+
+# Show which apps exist and their README info
+ctrlenv-show-apps() {
+    _ctrlenv-show-with-docs "${CTRLENV_APPS}" "${1}"
+}
+
+_ctrlenv-show-with-docs() {
+    local readme
+    local firstline
+    if [ -n "$2" ]; then
+        less "${1}/${2}/latest-released/README.md"
+        return 0
+    fi
+    for envpath in "${1}"/*; do
+        readme="${envpath}"/latest-released/README.md
+        if ! [ -f "${readme}" ]; then
+            continue
+        fi
+        firstline="$(awk 'NF && !/^[[:space:]]*#{1,6}([[:space:]]|$)/ { print; exit }' "${readme}")"
+        echo "$(basename "${envpath}") ${firstline}"
+    done
+}
+
+# Show what an app or env provides
+ctrlenv-what() {
+    local target
+    local arch
+    if [ -z "$1" ]; then
+        target=ctrlenv-base
+    else
+        target="$1"
+    fi
+    arch="$(_ctrlenv-arch)"
+    for target_dir in "${CTRLENV_ENVS}" "${CTRLENV_APPS}"; do
+        if [ -d "${target_dir}/${target}" ]; then
+            echo "'ctrlenv-pathmunge ${target}' provides the following tools:"
+            ls -1 "${target_dir}/${target}/latest-released/bin/${arch}"
+            if [ "${target_dir}" == "${CTRLENV_ENVS}" ]; then
+                echo "'ctrlenv-activate ${target}' provides the following libraries:"
+                pixi list -x -m "${target_dir}/${target}/latest-released/src/${arch}"
+            fi
+            return 0
+        fi
+    done
+    echo "No matching env or app found for ctrlenv-what ${target}" >&2
+    return 1
+}
