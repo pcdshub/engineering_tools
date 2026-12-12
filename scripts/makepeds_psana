@@ -33,6 +33,8 @@ OPTIONS:
                make pedestals for Alvium (default only cspad/EPIX detectors)
         --reservation <reservation>
                reservation for batch submisson
+        --exclusive
+               request a full node for each segment job (might have to wait longer)
         -D|--xtcav_dark
                 dark run for XTCAV
         -L|--xtcav_lasingoff
@@ -209,17 +211,29 @@ get_config()
     source /tmp/script.$$
     rm /tmp/script.$$
     #overwrite if argument is passed
-    if [ "$MYNOISESIGMIN" -ne -1 ]; then
-        NOISESIGMIN=$MYNOISESIGMIN
-    fi
-    if [ "$MYNOISESIGMAX" -ne -1 ]; then
-        NOISESIGMAX=$MYNOISESIGMAX
-    fi
     if [ "$MYADUMIN" -ne -1 ]; then
         ADUMIN=$MYADUMIN
     fi
     if [ "$MYADUMAX" -ne -1 ]; then
         ADUMAX=$MYADUMAX
+    fi
+    if [ "$MYNOISEMIN" -ne -1 ]; then
+        NOISEMIN=$MYNOISEMIN
+    fi
+    if [ "$MYNOISEMAX" -ne -1 ]; then
+        NOISEMAX=$MYNOISEMAX
+    fi
+    if [ "$MYINTNLO" -ne -1 ]; then
+        INTNLO=$MYINTNLO
+    fi
+    if [ "$MYINTNHI" -ne -1 ]; then
+        INTNHI=$MYINTNHI
+    fi
+    if [ "$MYRMSNLO" -ne -1 ]; then
+        RMSNLO=$MYRMSNLO
+    fi
+    if [ "$MYRMSNHI" -ne -1 ]; then
+        RMSNHI=$MYRMSNHI
     fi
 }
 
@@ -348,6 +362,10 @@ do
             shift
             shift
             ;;
+        --exclusive)
+            EXCLUSIVE=1
+            shift
+            ;;
         -i|--interactive)
             INTERACTIVE=1
             shift
@@ -372,12 +390,12 @@ do
             shift
             ;;
         -n|--noise_max)
-            MYNOISESIGMAX=("$2")
+            MYNOISEMAX=("$2")
             shift
             shift
             ;;
         -C|--noise_min)
-            MYNOISESIGMIN=("$2")
+            MYNOISEMIN=("$2")
             shift
             shift
             ;;
@@ -388,6 +406,26 @@ do
             ;;
         -x|--adu_max)
             MYADUMAX=("$2")
+            shift
+            shift
+            ;;
+        --noisesigmax)
+            MYRMSNHI=("$2")
+            shift
+            shift
+            ;;
+        --noisesigmin)
+            MYRMSNLO=("$2")
+            shift
+            shift
+            ;;
+        --adusigmin)
+            MYINTNLO=("$2")
+            shift
+            shift
+            ;;
+        --adusigmax)
+            MYINTNHI=("$2")
             shift
             shift
             ;;
@@ -416,10 +454,14 @@ RUNLOCAL=${RUNLOCAL:=0}
 CALIBCODE=${CALIBCODE:=0}
 VALSTR=${VALSTR:='xxx'}
 DEPLOY=${DEPLOY:=1}
-MYNOISESIGMIN=${MYNOISESIGMIN:=-1}
-MYNOISESIGMAX=${MYNOISESIGMAX:=-1}
+MYNOISEMIN=${MYNOISEMIN:=-1}
+MYNOISEMAX=${MYNOISEMAX:=-1}
 MYADUMIN=${MYADUMIN:=-1}
 MYADUMAX=${MYADUMAX:=-1}
+MYRMSNLO=${MYRMSNLO:=-1}
+MYRMSNHI=${MYRMSNHI:=-1}
+MYINTNLO=${MYINTNLO:=-1}
+MYINTNHI=${MYINTNHI:=-1}
 NUMBUNCH=${NUMBUNCH:=1}
 #one setting to run each process on an own server (currently faster) or not (if we had to use reservations)
 
@@ -466,6 +508,9 @@ if [ -v QUEUE ]; then
 		echo Experiment "${EXP}" is not not in the reservation "${RESERVATION}", will submit without
 	    fi
 	fi
+	if [ -v EXCLUSIVE ]; then
+	    SBATCH_ARGS="$SBATCH_ARGS --exclusive"
+	fi
     else
 	echo ${USER} is not part of account lcls:"${EXP}", run interactively
 	RUNLOCAL=1
@@ -474,8 +519,8 @@ else
     RUNLOCAL=1
 fi
 
-#(hopefully) effectively turn off relative cuts for status bits. Defaults to 6. used in calibrun
-ARG=' -n '$NUMEVT' -Z 1000000 -U 1000000 -z 1000000 -u 1000000 '
+#only pass number of events requested
+ARG=' -n '$NUMEVT
 
 ###########
 # find xtc directory
@@ -638,7 +683,15 @@ if [[ ( $HAVE_JUNGFRAU -ge 1 ) && ( $WANT_ZYLA -eq 0 ) && ( $WANT_OPAL -eq 0 ) &
     #specify parameters for status bits in pixel mask
     get_config "Jungfrau"
 
-    JFARG=$JFARG' --int_lo='$ADUMIN' --int_hi='$ADUMAX' --rms_lo='$NOISESIGMIN' --rms_hi='$NOISESIGMAX' --fraclm='$FRACLM
+    JFARG=$JFARG' --int_lo='$ADUMIN
+    JFARG=$JFARG' --int_hi='$ADUMAX
+    JFARG=$JFARG' --rms_lo='$NOISEMIN
+    JFARG=$JFARG' --rms_hi='$NOISEMAX
+    JFARG=$JFARG' --fraclm='$FRACLM
+    JFARG=$JFARG' --intnlo='$INTNLO #sigma from limit
+    JFARG=$JFARG' --intnhi='$INTNHI
+    JFARG=$JFARG' --rmsnlo='$RMSNLO
+    JFARG=$JFARG' --rmsnhi='$RMSNHI
 
     echo "-------------------- START JUNGFRAU PEDESTALS at $(date +'%T') ----------------------------"
 
@@ -765,7 +818,10 @@ if [[ ( $HAVE_EPIX10K -ge 1 ) && ( $WANT_ZYLA -eq 0 ) && ( $WANT_OPAL -eq 0 ) &&
         JOBIDS=()
         NJOBS=0
     fi
-    
+
+    # for LCLS1 at the current time, you cannot modify how pixel status is determined!
+    #get_config "Epix10k"
+
     for EPIX10K in ${DETNAMES}; do
 	ALIAS=$(grep $EPIX10K /tmp/detnames_"$EXP"_"$CREATE_TIME" | grep raw | awk  'BEGIN { FS = "|"}; {print $2}' | paste -d " " -s)
         echo "Epix10ka name for $EXP is: ${EPIX10K} with alias ${ALIAS}"
@@ -780,6 +836,7 @@ if [[ ( $HAVE_EPIX10K -ge 1 ) && ( $WANT_ZYLA -eq 0 ) && ( $WANT_OPAL -eq 0 ) &&
         #revisit when we run into permission problems.
 
         for calibcycle in {0..4}; do
+	    #DEBUG - add LOCARG here. CHeck arguments & see if we can use the jungfrau convention here
             CMD="epix10ka_pedestals_calibration -d $EPIX10K -e $EXP -r $RUN -c $calibcycle -x :dir=$XTCDIR:live:stream=0-79 -L INFO"
             echo "---------------EPIX10K PEDESTALS FOR CYCLE $calibcycle --------------------"
             if [[ $RUNLOCAL != 1 ]]; then
@@ -880,9 +937,6 @@ HAVE_OPAL=$(grep -c Opal /tmp/detnames_"$EXP"_"$CREATE_TIME")
 HAVE_RAYONIX=$(grep -c Rayonix /tmp/detnames_"$EXP"_"$CREATE_TIME")
 HAVE_ALVIUM=$(grep -c Alvium /tmp/detnames_"$EXP"_"$CREATE_TIME")
 
-#not like this: calculation
-(( SPECIFIED_CUTS=MYNOISESIGMIN+MYNOISESIGMAX+MYADUMIN+MYADUMAX ))
-
 DETS=''
 #always make pedestals if detectors are present in data
 if [[ ( $HAVE_CSPAD -ge 1) ]]; then
@@ -905,37 +959,21 @@ fi
 
 #add Zyla only on request
 if [[ ( $HAVE_ZYLA -ge 1 ) && ( $WANT_ZYLA -ge 1 ) ]]; then
-    if [ $SPECIFIED_CUTS -eq -4 ]; then
-        DETS="$DETS Zyla"
-    else
-        DETS='Zyla'
-    fi
+    DETS='Zyla'
 fi
 #add iStar only on request
 if [[ ( $HAVE_ISTAR -ge 1 ) && ( $WANT_ZYLA -ge 1 ) ]]; then
-    if [ $SPECIFIED_CUTS -eq -4 ]; then
-        DETS="$DETS iStar"
-    else
-        DETS='iStar'
-    fi
+    DETS='iStar'
 fi
 
 #add Opal only on request
 if [[ ( $HAVE_OPAL -ge 1 ) && ( $WANT_OPAL -ge 1 ) ]]; then
-    if [ $SPECIFIED_CUTS -eq -4 ]; then
-        DETS="$DETS Opal1000,Opal2000,Opal4000,Opal8000"
-    else
-        DETS='Opal1000,Opal2000,Opal4000,Opal8000'
-    fi
+    DETS='Opal1000,Opal2000,Opal4000,Opal8000'
 fi
 
 #add uxi only on request
 if [[ ( $HAVE_UXI -ge 1 ) && ( $WANT_UXI -ge 1 ) ]]; then
-    if [ $SPECIFIED_CUTS -eq -4 ]; then
-        DETS="$DETS uxi"
-    else
-        DETS='uxi'
-    fi
+    DETS='uxi'
 fi
 
 #add alvium only on request
@@ -980,7 +1018,16 @@ for MYDET in $DETS; do
     #ADU minimum, maximum
     get_config "$MYDET"
 
-    LOCARG=$ARG' --thr_int_min '$ADUMIN' --thr_int_max '$ADUMAX' --thr_rms_min '$NOISESIGMIN' --thr_rms_max '$NOISESIGMAX
+    LOCARG=$ARG' --thr_int_min '$ADUMIN
+    LOCARG=$LOCARG' --thr_int_max '$ADUMAX
+    LOCARG=$LOCARG' --thr_rms_min '$NOISEMIN
+    LOCARG=$LOCARG' --thr_rms_max '$NOISEMAX
+
+    LOCARG=$LOCARG' --intnlo '$INTNLO
+    LOCARG=$LOCARG' --intnhi '$INTNHI
+    LOCARG=$LOCARG' --rmsnlo '$RMSNLO
+    LOCARG=$LOCARG' --rmsnhi '$RMSNHI
+
     #this was likely to work with runs where the zyla rate was < readout rate....
     if [[ ( $MYDET == 'Zyla') ]]; then
         LOCARG=$LOCARG' -m 100'
