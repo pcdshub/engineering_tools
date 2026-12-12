@@ -37,6 +37,8 @@ OPTIONS:
                make pedestals for Jungfrau - 3 run version(default only cspad/EPIX detectors)
         -r|--reservation <reservation>
                reservation for batch submisson
+        --exclusive
+               request a full node for each segment job (might have to wait longer)
         -D|--xtcav_dark
                 dark run for XTCAV
         -L|--xtcav_lasingoff
