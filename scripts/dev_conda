@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+echo "Warning: dev_conda is deprecated! It may continue to work but will never be updated again!"  >&2
+echo "Please see https://slac-int.atlassian.net/wiki/spaces/PCDS/pages/97689145/ECS+Python+Environments for latest best practices."  >&2
+
 usage()
 {
 cat << EOF
