@@ -199,8 +199,11 @@ For example,
 <tr>
     <td>dev_conda</td>
     <td>
-Source this to activate a shared in-development version of a pcds conda environment.<br/>
-The environment provided by this is not guaranteed to be stable.
+dev_conda is deprecated.<br/>
+Do not use dev_conda.<br/>
+This used to be the main way of activating the shared dev environment.<br/>
+See https://slac-int.atlassian.net/wiki/spaces/PCDS/pages/97689145/ECS+Python+Environments
+for latest best practices.
     </td>
 </tr>
 
@@ -787,9 +790,11 @@ usage: motorInfo MOTOR_PV (motor_pv_2/autosave/archive/pmgr_diff/pmgr_save) OPT<
 <tr>
     <td>pcds_conda</td>
     <td>
-Source this to activate a pcds conda environment.<br/>
-By default, this activates the latest environment.<br/>
-Use export PCDS_CONDA_VER=VERSION before running to pick a different env.
+pcds_conda is deprecated.<br/>
+Do not use pcds_conda.<br/>
+This used to be the may way to activate production python environments.<br/>
+See https://slac-int.atlassian.net/wiki/spaces/PCDS/pages/97689145/ECS+Python+Environments
+for latest best practices.
     </td>
 </tr>
 
