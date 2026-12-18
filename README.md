@@ -108,12 +108,15 @@ Usage:   /reg/g/pcds/engineering_tools/latest/scripts/check_host HOSTNAME<br/>
 usage:   source ctrlenv_setup.sh<br/>
     <br/>
     Set environment variables and add commands for using ctrlenv python tools.</br>
-    There are four subcommands that become available after sourcing:</br>
+    There are subcommands that become available after sourcing:</br>
     <ul>
     <li>ctrlenv-pathmunge: adds a bundle, environment export bin, or application to your path.</li>
     <li>ctrlenv-activate: activates a python environment in the current shell (useful for scripts).</li>
     <li>ctrlenv-shell: activates a python environment in an exitable subshell (useful for interactive use).</li>
     <li>ctrlenv-versions: shows which versions exist for an app or environment.</li>
+    <li>ctrlenv-show-apps: shows which applications exist that can be added to the path with ctrlenv-pathmunge.</li>
+    <li>ctrlenv-show-envs: shows which environments exist that can be activated with ctrlenv-activate.</li>
+    <li>ctrlenv-what: shows what tools and importable libraries an application or environment provides.</li>
     </ul>
     </br>
     Some definitions:</br>
@@ -152,6 +155,9 @@ usage:   source ctrlenv_setup.sh<br/>
     <ul><li>Note: with no args, ctrlenv-activate targets the ctrlenv-base</li></ul>
     <li>ctrlenv-versions pytmc</li>
     <li>ctrlenv-versions ctrlenv-widgets</li>
+    <li>ctrlenv-show-apps</li>
+    <li>ctrlenv-show-envs</li>
+    <li>ctrlenv-what ctrlenv-widgets</li>
     </ul>
     </td>
 </tr>
