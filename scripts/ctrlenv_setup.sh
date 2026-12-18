@@ -341,7 +341,7 @@ ctrlenv-what() {
                     echo "\"ctrlenv-activate ${target}\" activates a python environment with the following libraries (and their dependencies):"
                     cat "${env_contents}"
                 else
-                    echo "Cannot check environment contents for ctrlenv-activate, old release is missing env_contents.txt"
+                    echo "Cannot check environment contents for ctrlenv-activate, release is missing env_contents.txt"
                 fi
             else
                 echo "'ctrlenv-activate ${target}' cannot be used, as it is an app, not an env."
