@@ -294,8 +294,7 @@ PY
 ctrlenv-what() {
     local target
     local arch
-    local exec_check
-    local bin_dir
+    local found_tools
     local env_contents
     if [ -z "$1" ]; then
         target=ctrlenv-base
@@ -306,13 +305,12 @@ ctrlenv-what() {
     for target_dir in "${CTRLENV_ENVS}" "${CTRLENV_APPS}"; do
         if [ -d "${target_dir}/${target}" ]; then
             # If there's stuff in bin, it will be part of ctrlenv-pathmunge
-            bin_dir="${target_dir}/${target}/latest-released/bin/${arch}"
-            exec_check=("$bin_dir"/*)
-            if [ ${#exec_check[@]} == 0 ]; then
+            found_tools="$(ls -1 "${target_dir}/${target}/latest-released/bin/${arch}")"
+            if [ -z "${found_tools}" ]; then
                 echo "'ctrlenv-pathmunge ${target}' adds no tools to the PATH."
             else
                 echo "'ctrlenv-pathmunge ${target}' adds the following tools to the PATH:"
-                ls -1 "${target_dir}/${target}/latest-released/bin/${arch}"
+                echo "${found_tools}"
             fi
             # Only environment releases can be activated
             if [ "${target_dir}" == "${CTRLENV_ENVS}" ]; then
