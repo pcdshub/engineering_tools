@@ -270,7 +270,7 @@ _ctrlenv-show-with-docs() {
         fulldesc="$(basename "${envpath}")\t${firstline}"
         table_text="${table_text}\n${fulldesc}"
     done
-    echo "${table_text}" | column -t -s $'\t' --table-truncate 2
+    printf '%b\n' "${table_text}" | column -t -s $'\t' --table-truncate 2
 }
 
 _ctrlenv-first-md-line() {
