@@ -272,6 +272,9 @@ _ctrlenv-show-with-docs() {
 ctrlenv-what() {
     local target
     local arch
+    local exec_check
+    local bin_dir
+    local env_contents
     if [ -z "$1" ]; then
         target=ctrlenv-base
     else
@@ -280,11 +283,28 @@ ctrlenv-what() {
     arch="$(_ctrlenv-arch)"
     for target_dir in "${CTRLENV_ENVS}" "${CTRLENV_APPS}"; do
         if [ -d "${target_dir}/${target}" ]; then
-            echo "'ctrlenv-pathmunge ${target}' provides the following tools:"
-            ls -1 "${target_dir}/${target}/latest-released/bin/${arch}"
+            # If there's stuff in bin, it will be part of ctrlenv-pathmunge
+            bin_dir="${target_dir}/${target}/latest-released/bin/${arch}"
+            exec_check=("$bin_dir"/*)
+            if [ ${#exec_check[@]} == 0 ]; then
+                echo "'ctrlenv-pathmunge ${target}' adds no tools to the PATH."
+            else
+                echo "'ctrlenv-pathmunge ${target}' adds the following tools to the PATH:"
+                ls -1 "${target_dir}/${target}/latest-released/bin/${arch}"
+            fi
+            # Only environment releases can be activated
             if [ "${target_dir}" == "${CTRLENV_ENVS}" ]; then
-                echo "'ctrlenv-activate ${target}' provides the following libraries:"
-                pixi list -x -m "${target_dir}/${target}/latest-released/src/${arch}"
+                # The pixi command to check the env is slow
+                # Rely on a file placed there ahead of time, since env doesn't change
+                env_contents="${target_dir}/${target}/latest-released/env_contents.txt"
+                if [ -f "${env_contents}" ]; then
+                    echo "'ctrlenv-activate ${target}' activates a python environment with the following libraries (and their dependencies):"
+                    cat "${env_contents}"
+                else
+                    echo "Cannot check environment contents for ctrlenv-activate, old release is missing env_contents.txt"
+                fi
+            else
+                echo "'ctrlenv-activate ${target}' cannot be used, as it is an app, not an env."
             fi
             return 0
         fi
