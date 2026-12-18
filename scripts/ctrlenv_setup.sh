@@ -307,9 +307,9 @@ ctrlenv-what() {
             # If there's stuff in bin, it will be part of ctrlenv-pathmunge
             found_tools="$(ls -1 "${target_dir}/${target}/latest-released/bin/${arch}")"
             if [ -z "${found_tools}" ]; then
-                echo "'ctrlenv-pathmunge ${target}' adds no tools to the PATH."
+                echo "\"ctrlenv-pathmunge ${target}\" adds no tools to the PATH."
             else
-                echo "'ctrlenv-pathmunge ${target}' adds the following tools to the PATH:"
+                echo "\"ctrlenv-pathmunge ${target}\" adds the following tools to the PATH:"
                 echo "${found_tools}"
             fi
             # Only environment releases can be activated
@@ -318,7 +318,7 @@ ctrlenv-what() {
                 # Rely on a file placed there ahead of time, since env doesn't change
                 env_contents="${target_dir}/${target}/latest-released/env_contents.txt"
                 if [ -f "${env_contents}" ]; then
-                    echo "'ctrlenv-activate ${target}' activates a python environment with the following libraries (and their dependencies):"
+                    echo "\"ctrlenv-activate ${target}\" activates a python environment with the following libraries (and their dependencies):"
                     cat "${env_contents}"
                 else
                     echo "Cannot check environment contents for ctrlenv-activate, old release is missing env_contents.txt"
