@@ -1,11 +1,14 @@
 #!/bin/bash
 #
-# Source this script to set shared environment variables and gain access to three shell functions:
+# Source this script to set shared environment variables and gain access to shell functions:
 # 1. ctrlenv-pathmunge: adds the bin from a bundle, environment, or application to your path at a specific version
 # 2. ctrlenv-activate: activates a released pixi environment in the current shell (useful for scripts)
 # 3. ctrlenv-shell: activates a released pixi environment in an exitable subshell (useful for interactive use)
 # 4. ctrlenv-versions: shows you which versions exist for an environment or application
-#
+# 5. ctrlenv-show-apps: shows which applications exist that can be added to the path with ctrlenv-pathmunge
+# 6. ctrlenv-show-envs: shows which environments exist that can be activated with ctrlenv-activate
+# 7. ctrlenv-what: shows what tools and importable libraries an application or environment provides
+
 # Defaults are:
 # - Always the latest release
 # - If unspecified, the latest bundle release is assumed
@@ -54,6 +57,16 @@
 # Show which versions exist for an environment or application
 # ctrlenv-versions ctrlenv-widgets
 # ctrlenv-versions pytmc
+#
+# Show all of the apps or envs and a readme summary:
+# ctrlenv-show-apps
+# ctrlenv-show-envs
+#
+# Show what ctrlenv-pathmunge and ctrlenv-activate do with no args
+# ctrlenv-what
+#
+# Show what ctrlenv-pathmunge and ctrlenv-activate do for ctrlenv-widgets
+# ctrlenv-what ctrlenv-widgets
 #
 
 # Local path settings
@@ -241,8 +254,8 @@ ctrlenv-versions() {
     return 1
 }
 
+# Show the versions newest to oldest and which is latest-released
 _ctrlenv-format-versions() {
-    # Show the versions newest to oldest and which is latest-released
     python3 - "$1" <<'PY'
 import sys
 from pathlib import Path
@@ -261,16 +274,17 @@ for vr in sorted(versions, reverse=True):
 PY
 }
 
-# Show which environments exist and their README info
-ctrlenv-show-envs() {
-    _ctrlenv-show-with-docs "${CTRLENV_ENVS}" "${1}"
-}
-
 # Show which apps exist and their README info
 ctrlenv-show-apps() {
     _ctrlenv-show-with-docs "${CTRLENV_APPS}" "${1}"
 }
 
+# Show which environments exist and their README info
+ctrlenv-show-envs() {
+    _ctrlenv-show-with-docs "${CTRLENV_ENVS}" "${1}"
+}
+
+# Helper function, show-apps and show-envs are basically the same thing
 _ctrlenv-show-with-docs() {
     local readme
     local firstline
@@ -293,8 +307,8 @@ _ctrlenv-show-with-docs() {
     printf '%b\n' "${table_text}" | column -t -s $'\t' --table-truncate 2
 }
 
+# Get the first paragraph, which should be a nice summary
 _ctrlenv-first-md-pg() {
-    # Get the first paragraph, which should be a nice summary
     python3 - "$1" <<'PY'
 import sys
 pg_parts = []
@@ -345,9 +359,9 @@ ctrlenv-what() {
     return 1
 }
 
+# Show what tools are available on ctrlenv-pathmunge for a release path
+# If there's stuff in bin, it will be part of ctrlenv-pathmunge
 _ctrlenv-show-tool-bin() {
-    # Show what tools are available on ctrlenv-pathmunge for a release path
-    # If there's stuff in bin, it will be part of ctrlenv-pathmunge
     found_tools="$(ls -1 "${1}/latest-released/bin/$(_ctrlenv-arch)")"
     if [ -z "${found_tools}" ]; then
         echo "\"ctrlenv-pathmunge ${2}\" adds no tools to the PATH."
@@ -361,10 +375,10 @@ _ctrlenv-show-tool-bin() {
     fi
 }
 
+# Show what python libraries are available on ctrlenv-activate for a release path
+# The pixi command to check the env is slow
+# Rely on a file placed there ahead of time, since env doesn't change
 _ctrlenv-show-env-contents() {
-    # Show what python libraries are available on ctrlenv-activate for a release path
-    # The pixi command to check the env is slow
-    # Rely on a file placed there ahead of time, since env doesn't change
     env_contents="${1}/latest-released/env_contents.txt"
     if [ -f "${env_contents}" ]; then
         if [ -z "${2}" ]; then
