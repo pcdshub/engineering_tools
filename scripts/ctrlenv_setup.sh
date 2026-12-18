@@ -313,42 +313,67 @@ PY
 # Show what an app or env provides
 ctrlenv-what() {
     local target
-    local arch
     local found_tools
     local env_contents
     if [ -z "$1" ]; then
-        target=ctrlenv-base
+        target=bundles
     else
         target="$1"
     fi
-    arch="$(_ctrlenv-arch)"
-    for target_dir in "${CTRLENV_ENVS}" "${CTRLENV_APPS}"; do
-        if [ -d "${target_dir}/${target}" ]; then
-            # If there's stuff in bin, it will be part of ctrlenv-pathmunge
-            found_tools="$(ls -1 "${target_dir}/${target}/latest-released/bin/${arch}")"
-            if [ -z "${found_tools}" ]; then
-                echo "\"ctrlenv-pathmunge ${target}\" adds no tools to the PATH."
-            else
-                echo "\"ctrlenv-pathmunge ${target}\" adds the following tools to the PATH:"
-                echo "${found_tools}"
-            fi
-            # Only environment releases can be activated
-            if [ "${target_dir}" == "${CTRLENV_ENVS}" ]; then
-                # The pixi command to check the env is slow
-                # Rely on a file placed there ahead of time, since env doesn't change
-                env_contents="${target_dir}/${target}/latest-released/env_contents.txt"
-                if [ -f "${env_contents}" ]; then
-                    echo "\"ctrlenv-activate ${target}\" activates a python environment with the following libraries (and their dependencies):"
-                    cat "${env_contents}"
+    if [ "${target}" == bundles ]; then
+        # Special case: we want to see the bundle bin, then ctrlenv-base for the activate
+        # No searching needed- just use the subfunctions.
+        # Pass empty string to get just "ctrlenv-pathmunge" and "ctrlenv-activate" in output with no arg.
+        _ctrlenv-show-tool-bin "${CTRLENV_BUNDLE_TOP}" ""
+        _ctrlenv-show-env-contents "${CTRLENV_ENVS}/ctrlenv-base" ""
+        return 0
+    else
+        for target_dir in "${CTRLENV_ENVS}" "${CTRLENV_APPS}"; do
+            if [ -d "${target_dir}/${target}" ]; then
+                _ctrlenv-show-tool-bin "${target_dir}/${target}" "${target}"
+                # Only environment releases can be activated
+                if [ "${target_dir}" == "${CTRLENV_ENVS}" ]; then
+                    _ctrlenv-show-env-contents "${target_dir}/${target}" "${target}"
                 else
-                    echo "Cannot check environment contents for ctrlenv-activate, release is missing env_contents.txt"
+                    echo "'ctrlenv-activate ${target}' cannot be used, as it is an app, not an env."
                 fi
-            else
-                echo "'ctrlenv-activate ${target}' cannot be used, as it is an app, not an env."
+                return 0
             fi
-            return 0
-        fi
-    done
+        done
+    fi
     echo "No matching env or app found for ctrlenv-what ${target}" >&2
     return 1
+}
+
+_ctrlenv-show-tool-bin() {
+    # Show what tools are available on ctrlenv-pathmunge for a release path
+    # If there's stuff in bin, it will be part of ctrlenv-pathmunge
+    found_tools="$(ls -1 "${1}/latest-released/bin/$(_ctrlenv-arch)")"
+    if [ -z "${found_tools}" ]; then
+        echo "\"ctrlenv-pathmunge ${2}\" adds no tools to the PATH."
+    else
+        if [ -z "${2}" ]; then
+            echo "\"ctrlenv-pathmunge\" adds the following tools to the PATH:"
+        else
+            echo "\"ctrlenv-pathmunge ${2}\" adds the following tools to the PATH:"
+        fi
+        echo "${found_tools}"
+    fi
+}
+
+_ctrlenv-show-env-contents() {
+    # Show what python libraries are available on ctrlenv-activate for a release path
+    # The pixi command to check the env is slow
+    # Rely on a file placed there ahead of time, since env doesn't change
+    env_contents="${1}/latest-released/env_contents.txt"
+    if [ -f "${env_contents}" ]; then
+        if [ -z "${2}" ]; then
+            echo "\"ctrlenv-activate\" activates a python environment with the following libraries (and their dependencies):"
+        else
+            echo "\"ctrlenv-activate ${2}\" activates a python environment with the following libraries (and their dependencies):"
+        fi
+        cat "${env_contents}"
+    else
+        echo "Cannot check environment contents for ctrlenv-activate, release is missing env_contents.txt"
+    fi
 }
