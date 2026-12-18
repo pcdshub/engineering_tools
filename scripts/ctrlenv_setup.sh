@@ -233,12 +233,32 @@ ctrlenv-versions() {
     for target_dir in "${CTRLENV_ENVS}" "${CTRLENV_APPS}"; do
         if [ -d "${target_dir}/${target}" ]; then
             echo "Showing versions for ${target}, deployed at ${target_dir}/${target}" >&2
-            ls -1 "${target_dir}/${target}"
+            _ctrlenv-format-versions "${target_dir}/${target}"
             return 0
         fi
     done
     echo "No matching env or app found for ctrlenv-versions ${target}" >&2
     return 1
+}
+
+_ctrlenv-format-versions() {
+    # Show the versions newest to oldest and which is latest-released
+    python3 - "$1" <<'PY'
+import sys
+from pathlib import Path
+
+links = []
+versions = []
+for subpath in Path(sys.argv[1]).iterdir():
+    if subpath.is_symlink():
+        links.append((subpath.name, subpath.resolve().name))
+    else:
+        versions.append((subpath.name.split("."), subpath.name))
+for lk in sorted(links):
+    print(f"{lk[0]} -> {lk[1]}")
+for vr in sorted(versions, reverse=True):
+    print(vr[1])
+PY
 }
 
 # Show which environments exist and their README info
