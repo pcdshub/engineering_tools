@@ -349,7 +349,7 @@ ctrlenv-what() {
                 if [ "${target_dir}" == "${CTRLENV_ENVS}" ]; then
                     _ctrlenv-show-env-contents "${target_dir}/${target}" "${target}"
                 else
-                    echo "'ctrlenv-activate ${target}' cannot be used, as it is an app, not an env."
+                    echo "\"ctrlenv-activate ${target}\" cannot be used, as it is an app, not an env."
                 fi
                 return 0
             fi
