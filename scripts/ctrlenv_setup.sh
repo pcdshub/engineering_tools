@@ -266,25 +266,27 @@ _ctrlenv-show-with-docs() {
         if ! [ -f "${readme}" ]; then
             continue
         fi
-        firstline="$(_ctrlenv-first-md-line "${readme}")"
+        firstline="$(_ctrlenv-first-md-pg "${readme}")"
         fulldesc="$(basename "${envpath}")\t${firstline}"
         table_text="${table_text}\n${fulldesc}"
     done
     printf '%b\n' "${table_text}" | column -t -s $'\t' --table-truncate 2
 }
 
-_ctrlenv-first-md-line() {
-    # Get the first non-empty line
+_ctrlenv-first-md-pg() {
+    # Get the first paragraph, which should be a nice summary
     python3 - "$1" <<'PY'
 import sys
+pg_parts = []
 with open(sys.argv[1], "r") as fd:
     for line in fd:
-        if not line.strip():
+        this_line = line.strip()
+        if not this_line or line[0] == "#":
+            if pg_parts:
+                break
             continue
-        if line[0] == "#":
-            continue
-        print(line.strip())
-        break
+        pg_parts.append(this_line)
+print(" ".join(pg_parts))
 PY
 }
 
