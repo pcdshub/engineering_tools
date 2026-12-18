@@ -254,18 +254,38 @@ ctrlenv-show-apps() {
 _ctrlenv-show-with-docs() {
     local readme
     local firstline
+    local fulldesc
+    local table_text
     if [ -n "$2" ]; then
         less "${1}/${2}/latest-released/README.md"
         return 0
     fi
+    table_text="Env Name\tDescription"
     for envpath in "${1}"/*; do
         readme="${envpath}"/latest-released/README.md
         if ! [ -f "${readme}" ]; then
             continue
         fi
-        firstline="$(awk 'NF && !/^[[:space:]]*#{1,6}([[:space:]]|$)/ { print; exit }' "${readme}")"
-        echo "$(basename "${envpath}") ${firstline}"
+        firstline="$(_ctrlenv-first-md-line "${readme}")"
+        fulldesc="$(basename "${envpath}")\t${firstline}"
+        table_text="${table_text}\n${fulldesc}"
     done
+    echo "${table_text}" | column -t -s $'\t' --table-truncate 2
+}
+
+_ctrlenv-first-md-line() {
+    # Get the first non-empty line
+    python3 - "$1" <<'PY'
+import sys
+with open(sys.argv[1], "r") as fd:
+    for line in fd:
+        if not line.strip():
+            continue
+        if line[0] == "#":
+            continue
+        print(line.strip())
+        break
+PY
 }
 
 # Show what an app or env provides
